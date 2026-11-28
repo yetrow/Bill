@@ -35,7 +35,12 @@ android {
         release { if (signedRelease) signingConfig signingConfigs.release; minifyEnabled false }
     }
     sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('generated/bill-assets')] } }
-    testOptions { unitTests.includeAndroidResources = true }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            systemProperty 'robolectric.dependency.repo.url', providers.gradleProperty('robolectricRepositoryUrl').get()
+        }
+    }
 }
 
 dependencies {
