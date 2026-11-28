@@ -1,6 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const { version } = require("../package.json");
 
 (async () => {
   const { emptyBook } = await import("../src/domain/book.ts");
@@ -69,6 +70,10 @@ const { spawn } = require("node:child_process");
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto("http://127.0.0.1:4175");
       await page.getByRole("button", { name: "设置", exact: true }).click();
+      assert.equal(
+        await page.locator(".storage-card .version").innerText(),
+        version,
+      );
       await page.getByLabel("导入备份文件").setInputFiles({
         name: "annual.json",
         mimeType: "application/json",
@@ -171,11 +176,48 @@ const { spawn } = require("node:child_process");
         await page.setViewportSize({ width: 393, height: 852 });
         await page.screenshot({ path: process.env.ANNUAL_SCREENSHOT });
       }
+      const nav = (name) => page.getByRole("button", { name, exact: true });
+      const defaultPeriod = stats.getByLabel("默认周期", { exact: true });
+      assert.equal(await defaultPeriod.inputValue(), "");
+      for (const [value, selectedTab] of [
+        ["day", "日"],
+        ["week", "周"],
+        ["month", "月"],
+        ["year", "年"],
+      ]) {
+        const tab = stats.getByRole("button", {
+          name: selectedTab,
+          exact: true,
+        });
+        await defaultPeriod.selectOption(value);
+        assert.equal(await tab.getAttribute("aria-pressed"), "true");
+        const currentLabel = await label.innerText();
+        await stats
+          .getByRole("button", { name: "上一期", exact: true })
+          .click();
+        assert.notEqual(await label.innerText(), currentLabel);
+        await stats
+          .getByRole("button", {
+            name: selectedTab === "日" ? "月" : "日",
+            exact: true,
+          })
+          .click();
+        assert.equal(await defaultPeriod.inputValue(), value);
+        await nav("记账").click();
+        await nav("统计").click();
+        assert.equal(await tab.getAttribute("aria-pressed"), "true");
+        assert.equal(await label.innerText(), currentLabel);
+        await page.reload();
+        await nav("统计").click();
+        assert.equal(await defaultPeriod.inputValue(), value);
+        assert.equal(await tab.getAttribute("aria-pressed"), "true");
+        assert.equal(await label.innerText(), currentLabel);
+      }
       assert.deepEqual(errors, []);
       await context.close();
     }
     console.log(
-      "PASS annual boundaries, leap day, totals, income, transfer exclusion, category resets, year navigation, empty year, current year, day/week/month regression, 2 timezones and 4 widths",
+      "PASS period calculations, annual navigation, category filters and default period persistence for all four choices in two time zones",
     );
   } finally {
     if (browser) await browser.close();

@@ -138,6 +138,20 @@ ul {
   margin-bottom: 26px;
   gap: 16px;
 }
+.default-period {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.default-period select {
+  min-height: 44px;
+  color: var(--ink);
+  font-size: inherit;
+}
 .wordmark {
   font-size: 2rem;
   line-height: 1;

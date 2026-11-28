@@ -16,7 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: Restore private signing material
@@ -32,8 +32,13 @@ jobs:
           BILL_STORE_PASSWORD: ${{ secrets.BILL_STORE_PASSWORD }}
           BILL_KEY_ALIAS: ${{ secrets.BILL_KEY_ALIAS }}
           BILL_KEY_PASSWORD: ${{ secrets.BILL_KEY_PASSWORD }}
+      - name: Name APK from the app version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          cp android/app/build/outputs/apk/release/app-release.apk "Bill-${version}.apk"
+          echo "BILL_APK=Bill-${version}.apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: Bill-3.0.1-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ env.BILL_APK }}
+          path: ${{ env.BILL_APK }}
           retention-days: 14

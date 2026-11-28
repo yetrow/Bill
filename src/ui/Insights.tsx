@@ -12,6 +12,20 @@ import {
 import { TransactionList } from "./TransactionList";
 import { SpendingTrend } from "./SpendingTrend";
 import { CategoryBreakdown } from "./insights/CategoryBreakdown";
+
+const periodLabels = { day: "日", week: "周", month: "月", year: "年" };
+const periods = Object.keys(periodLabels) as Period[];
+const defaultPeriodKey = "bill.insights.defaultPeriod";
+
+function loadDefaultPeriod() {
+  try {
+    const saved = localStorage.getItem(defaultPeriodKey);
+    return periods.find((period) => period === saved) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function Insights({ active }: { active: boolean }) {
   const { book } = useBook();
   const asOf = useCurrentDate(active);
@@ -28,9 +42,19 @@ const InsightsContent = memo(
     asOf: string;
     active: boolean;
   }) {
-    const [period, setPeriod] = useState<Period>("month");
+    const [defaultPeriod, setDefaultPeriod] = useState(loadDefaultPeriod);
+    const [period, setPeriod] = useState<Period>(defaultPeriod ?? "month");
     const [pinnedDate, setPinnedDate] = useState<string | null>(null);
     const [kind, setKind] = useState<"expense" | "income">("expense");
+    const [periodSaveFailed, setPeriodSaveFailed] = useState(false);
+    const [wasActive, setWasActive] = useState(active);
+    if (active !== wasActive) {
+      setWasActive(active);
+      if (active && defaultPeriod) {
+        setPeriod(defaultPeriod);
+        setPinnedDate(null);
+      }
+    }
     const date = pinnedDate ?? asOf;
     const { range, rows, total } = useMemo(
       () => insightOverview(book, date, period, kind),
@@ -56,24 +80,56 @@ const InsightsContent = memo(
       setPinnedDate(movePeriod(date, period, step));
       setSelected(null);
     }
+    function saveDefaultPeriod(next: Period) {
+      try {
+        localStorage.setItem(defaultPeriodKey, next);
+      } catch {
+        setPeriodSaveFailed(true);
+        return;
+      }
+      setDefaultPeriod(next);
+      setPeriod(next);
+      setPinnedDate(null);
+      setSelected(null);
+      setPeriodSaveFailed(false);
+    }
     return (
       <div className="content">
         <header className="page-header">
-          <div>
-            <h1>统计</h1>
+          <h1>统计</h1>
+          <div className="default-period">
+            <label htmlFor="insights-default-period">默认周期</label>
+            <select
+              id="insights-default-period"
+              value={defaultPeriod ?? ""}
+              onChange={(event) =>
+                saveDefaultPeriod(event.currentTarget.value as Period)
+              }
+            >
+              <option value="" disabled>
+                未设置
+              </option>
+              {periods.map((p) => (
+                <option key={p} value={p}>
+                  按{periodLabels[p]}
+                </option>
+              ))}
+            </select>
           </div>
         </header>
+        {periodSaveFailed && <p role="alert">无法保存默认统计周期，请重试。</p>}
         <div className="segmented period-tabs">
-          {(["day", "week", "month", "year"] as const).map((p) => (
+          {periods.map((p) => (
             <button
               key={p}
               className={period === p ? "selected" : ""}
+              aria-pressed={period === p}
               onClick={() => {
                 setPeriod(p);
                 setSelected(null);
               }}
             >
-              {{ day: "日", week: "周", month: "月", year: "年" }[p]}
+              {periodLabels[p]}
             </button>
           ))}
         </div>

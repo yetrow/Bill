@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Database, ShieldCheck } from "lucide-react";
+import { version } from "../../package.json";
 import { isNative, nativeRequest } from "../platform/native";
 import { useBook } from "./context";
 import { BackupPanel } from "./settings/BackupPanel";
@@ -26,7 +27,7 @@ export function Settings() {
           </div>
           <div>
             <h2>
-              Bill <span className="version">3.0.1</span>
+              Bill <span className="version">{version}</span>
             </h2>
             <p>本机保存 · {book.transactions.length} 笔交易</p>
           </div>
