@@ -97,9 +97,10 @@ const InsightsContent = memo(
       <div className="content">
         <header className="page-header">
           <h1>统计</h1>
-          <label className="default-period">
-            默认周期
+          <div className="default-period">
+            <label htmlFor="insights-default-period">默认周期</label>
             <select
+              id="insights-default-period"
               value={defaultPeriod ?? ""}
               onChange={(event) =>
                 saveDefaultPeriod(event.currentTarget.value as Period)
@@ -114,7 +115,7 @@ const InsightsContent = memo(
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </header>
         {periodSaveFailed && <p role="alert">无法保存默认统计周期，请重试。</p>}
         <div className="segmented period-tabs">
