@@ -1,6 +1,8 @@
 name: Bill signed APK
 on:
   workflow_dispatch:
+  push:
+    branches: ['build/bill-3.0.6']
 permissions:
   contents: read
 jobs:
