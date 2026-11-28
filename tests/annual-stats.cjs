@@ -1,6 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const { version } = require("../package.json");
 
 (async () => {
   const { emptyBook } = await import("../src/domain/book.ts");
@@ -69,6 +70,10 @@ const { spawn } = require("node:child_process");
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto("http://127.0.0.1:4175");
       await page.getByRole("button", { name: "设置", exact: true }).click();
+      assert.equal(
+        await page.locator(".storage-card .version").innerText(),
+        version,
+      );
       await page.getByLabel("导入备份文件").setInputFiles({
         name: "annual.json",
         mimeType: "application/json",
